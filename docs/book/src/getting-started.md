@@ -11,11 +11,22 @@ ibx = { git = "https://github.com/deepentropy/ibx" }
 
 ### Python
 
+The releases attach a wheel for Linux x64, macOS arm64, macOS x64 and
+Windows x64: one stable-ABI wheel per platform serves CPython 3.11 and later,
+so no Rust toolchain is needed.
+
+```bash
+# Pick the file for your platform from the latest release
+pip install ibx-<version>-cp311-abi3-<platform>.whl
+```
+
+From source, on any platform with a Rust toolchain:
+
 ```bash
 pip install git+https://github.com/deepentropy/ibx
 ```
 
-> Python wheels are built from the same Rust core via [PyO3](https://pyo3.rs) / [maturin](https://www.maturin.rs/). You need a working Rust toolchain to install from source.
+> Python wheels are built from the same Rust core via [PyO3](https://pyo3.rs) / [maturin](https://www.maturin.rs/).
 
 ### C++
 

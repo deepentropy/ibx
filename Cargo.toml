@@ -20,6 +20,9 @@ required-features = ["test-support"]
 [features]
 default = []
 python = ["pyo3"]
+# Stable ABI (3.11+) build of the Python layer (release.yml): one wheel per
+# platform serves every CPython from 3.11 on, instead of one per version.
+python-abi3 = ["python", "pyo3/abi3-py311"]
 # The C entry layer the C++ library of `cpp/` sits on (ibx#235).
 capi = []
 # Test helpers (in-memory transport, scripted peer, normaliser, injection

@@ -3,12 +3,13 @@ name: Release
 # Builds the Python wheel and publishes the release of a version tag.
 #   - Called by the Prepare release workflow with its new tag, or on a pushed
 #     version tag (git tag v0.9.1 && git push origin v0.9.1): builds the
-#     wheel, then publishes the GitHub Release of the tag with notes from
-#     scripts/release_notes.py and the wheel attached, marked latest.
-#   - Manual run (Actions tab -> "Run workflow"): builds the wheel and keeps
-#     it as a workflow artifact only. No release is created.
+#     wheels, then publishes the GitHub Release of the tag with notes from
+#     scripts/release_notes.py and the wheels attached, marked latest.
+#   - Manual run (Actions tab -> "Run workflow"): builds the wheels and keeps
+#     them as workflow artifacts only. No release is created.
 #
-# Output: the wheel for Windows x64 and Python 3.13, as the releases so far.
+# Output: the stable-ABI wheel (python-abi3, one per platform for CPython
+# 3.11 and later) for Linux x64, macOS arm64, macOS x64 and Windows x64.
 on:
   push:
     tags: ['v*']
@@ -30,8 +31,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - platform: ubuntu-22.04   # manylinux container below
+            wheel: linux-x86_64
+            manylinux: "2_28"
+          - platform: macos-14       # arm64
+            wheel: macos-arm64
+            manylinux: "off"
+          - platform: macos-13       # x86_64
+            wheel: macos-x64
+            manylinux: "off"
           - platform: windows-latest
-            python: '3.13'
+            wheel: windows-x64
+            manylinux: "off"
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 60
     permissions:
@@ -58,17 +69,21 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python }}
+          python-version: '3.11'    # the abi3 floor of python-abi3
 
       - name: Build the wheel
-        run: |
-          python -m pip install --quiet "maturin>=1.0,<2.0"
-          maturin build --release --locked --interpreter python
-          ls target/wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --features python-abi3 --interpreter python --out target/wheels
+
+      - name: Show the wheel
+        run: ls -l target/wheels
 
       - uses: actions/upload-artifact@v4
         with:
-          name: wheel-${{ matrix.platform }}-${{ matrix.python }}
+          name: wheel-${{ matrix.wheel }}
           path: target/wheels/*.whl
           retention-days: 7
 
