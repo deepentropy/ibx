@@ -10,6 +10,7 @@ name: Release
 #
 # Output: one wheel per platform and Python version: Linux x64 (manylinux
 # 2_28), macOS arm64, macOS x64 and Windows x64, for CPython 3.11 to 3.14.
+# The Linux wheels carry their own OpenSSL (vendored-openssl in Cargo.toml).
 # Wheels for each version, not one stable-ABI wheel: the stable ABI makes
 # the market data callbacks about 10% slower (measured for ibx#769).
 #
@@ -41,8 +42,9 @@ jobs:
           - os: linux-x64            # built in the manylinux container
             runner: ubuntu-22.04
             manylinux: '2_28'
+            features: --features vendored-openssl
           - os: macos-arm64
-            runner: macos-14
+            runner: macos-15
             manylinux: 'off'
           - os: macos-x64
             runner: macos-15-intel     # the x64 macOS runner (macos-13 is retired)
@@ -86,8 +88,10 @@ jobs:
           maturin-version: v1.16.0
           command: build
           manylinux: ${{ matrix.manylinux }}
+          # Perl modules the OpenSSL build of vendored-openssl needs.
+          before-script-linux: dnf install -y perl-IPC-Cmd perl-Time-Piece
           args: >-
-            --release --locked --out target/wheels
+            --release --locked --out target/wheels ${{ matrix.features }}
             --interpreter ${{ matrix.manylinux == 'off' && 'python' || format('python{0}', matrix.python) }}
 
       - name: Show the wheel

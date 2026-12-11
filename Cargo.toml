@@ -20,6 +20,10 @@ required-features = ["test-support"]
 [features]
 default = []
 python = ["pyo3"]
+# OpenSSL built from source and linked in, for the Linux wheels of the
+# releases (release.yml): a wheel cannot rely on the system's copy. Windows
+# and macOS use their own TLS and are not affected.
+vendored-openssl = ["native-tls/vendored"]
 # The C entry layer the C++ library of `cpp/` sits on (ibx#235).
 capi = []
 # Test helpers (in-memory transport, scripted peer, normaliser, injection
