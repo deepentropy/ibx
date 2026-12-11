@@ -66,7 +66,10 @@ jobs:
           pip install --quiet maturin pytest
           # The official client library: the comparison report takes its
           # argument names and unset values. Same release as the recordings.
-          pip install --quiet "ibapi @ git+https://github.com/deepentropy/ibapi.git@v10.47.01"
+          # Its repository is private: when it cannot be fetched, the
+          # comparison report tests skip with the reason instead of failing.
+          pip install --quiet "ibapi @ git+https://github.com/deepentropy/ibapi.git@v10.47.01" \
+            || echo "::warning::official client library not installed; the comparison report tests are skipped"
           # With the test helpers, so the scenario replays run (ibx#515).
           maturin develop --locked --features python,test-support
 
