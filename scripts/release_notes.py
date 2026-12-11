@@ -37,8 +37,9 @@ def main() -> None:
         lines += [f"### Changes since {previous}" if previous else "### Changes", ""]
         lines += [f"- {s}" for s in subjects]
         lines.append("")
-    lines.append("Install the Python wheel below with `pip install <file>.whl`, or build from source "
-                 "with `pip install git+https://github.com/deepentropy/ibx@" + tag + "`.")
+    lines.append("Install the Python wheel for your platform and Python version (3.11 to 3.14) below with "
+                 "`pip install <file>.whl`, or build from source with "
+                 "`pip install git+https://github.com/deepentropy/ibx@" + tag + "`.")
     sys.stdout.write("\n".join(lines) + "\n")
 
 
