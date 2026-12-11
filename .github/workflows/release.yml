@@ -42,7 +42,7 @@ jobs:
           - os: linux-x64            # built in the manylinux container
             runner: ubuntu-22.04
             manylinux: '2_28'
-            features: --features vendored-openssl
+            features: --features python,vendored-openssl   # replaces the features of pyproject.toml
           - os: macos-arm64
             runner: macos-15
             manylinux: 'off'
