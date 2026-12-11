@@ -9,6 +9,12 @@ import pytest
 
 import differential as d
 
+# The report names the arguments and fills the unset values from the official
+# client library, which the CI job installs (.github/workflows/tests.yml).
+# Without it the rows carry arg0, arg1... and these tests cannot pass.
+needs_official = pytest.mark.skipif(
+    d._Official is None, reason="the official client library (ibapi) is not installed, as in the CI job")
+
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fixtures", "gw1040", "scenarios")
 
 ORDER = {"orderId": 1, "clientId": 7, "permId": 111, "action": "BUY", "totalQuantity": "1", "orderType": "LMT",
@@ -36,6 +42,7 @@ def kinds(rows):
     return [(r["kind"], r["callback"], r["key"], r["field"]) for r in rows]
 
 
+@needs_official
 def test_two_sessions_of_the_same_behaviour_have_no_difference():
     # Other order ids, permId, account, prices, tick values, number forms and error times.
     assert d.compare(run(1, 111), run(31, 999, "DU7654321", 250.5)) == []
@@ -63,6 +70,7 @@ def test_the_state_earlier_runs_left_is_not_compared():
     assert d.compare(run(1, 111), run(1, 111)[:-1] + earlier + run(1, 111)[-1:]) == []
 
 
+@needs_official
 def test_a_field_that_differs_is_one_row():
     ours = run(1, 111)
     ours[4][2] = "PreSubmitted"
@@ -71,6 +79,7 @@ def test_a_field_that_differs_is_one_row():
     assert (rows[0]["reference"], rows[0]["ibx"]) == ("Submitted", "PreSubmitted")
 
 
+@needs_official
 def test_a_field_of_an_object_is_named_by_its_path():
     ours = run(1, 111)
     ours[3][3] = {**ours[3][3], "tif": "GTC"}
@@ -81,6 +90,7 @@ def test_a_field_of_an_object_is_named_by_its_path():
     assert [(r["field"], r["known"]) for r in d.compare(theirs, run(1, 111))] == [("order.ocaType", "")]
 
 
+@needs_official
 def test_callbacks_one_side_lacks():
     reference, ours = run(1, 111), run(1, 111)
     reference.insert(3, ["error", -1, None, 2104, "Market data farm connection is OK:usfarm", ""])
@@ -90,6 +100,7 @@ def test_callbacks_one_side_lacks():
     assert rows[0]["known"] == "" and rows[1]["known"] == ""
 
 
+@needs_official
 def test_data_callbacks_are_compared_by_the_kinds_of_rows():
     reference, ours = run(1, 111), run(1, 111)
     reference += [["tickPrice", 5, 2, 1.0, {}], ["tickPrice", 5, 2, 2.0, {}]]
@@ -97,6 +108,7 @@ def test_data_callbacks_are_compared_by_the_kinds_of_rows():
     assert kinds(d.compare(reference, ours)) == [("shape", "tickPrice", "5|2", ""), ("shape", "tickSize", "5|0|size:type=float", "")]
 
 
+@needs_official
 def test_the_type_of_a_quantity_is_compared():
     # The official library gives Decimal quantities, which a callback log
     # writes as text; a float is written as a number (ibx#592).
@@ -115,6 +127,7 @@ def test_the_type_of_a_quantity_is_compared():
     assert kinds(d.compare(reference, ours)) == [("shape", "tickSize", "5|0|size:type=Decimal", ""), ("shape", "tickSize", "5|0|size:type=float", "")]
 
 
+@needs_official
 def test_a_price_that_is_set_against_one_that_is_not():
     ours = run(1, 111)
     ours[3][3] = {**ours[3][3], "lmtPrice": d.MAX_DOUBLE}
@@ -123,6 +136,7 @@ def test_a_price_that_is_set_against_one_that_is_not():
     assert kinds(d.compare(run(1, 111), run(1, 111, price=99.0), strict_prices=True))[0][3] == "order.lmtPrice"
 
 
+@needs_official
 def test_the_quantity_of_an_order_message_is_not_taken_for_its_id():
     text = "Order Message:\nBUY 1 AAPL NASDAQ.NMS"
     name, key, fields = d.comparable(["error", 1, None, 399, text, ""], d.Session([["nextValidId", 1]]), False)
@@ -146,6 +160,7 @@ def test_an_open_order_listing_is_compared_whatever_its_order():
     assert d.compare(live, listing([1, 2])[:-1]) != []
 
 
+@needs_official
 def test_connection_notices_after_the_connect_are_explained_by_the_session():
     def side(*notices):
         return [["nextValidId", 1]] + [["error", -1, None, code, text, ""] for code, text in notices] + [["openOrderEnd"]]
@@ -161,6 +176,7 @@ def test_connection_notices_after_the_connect_are_explained_by_the_session():
     assert [(r["kind"], r["key"], r["known"]) for r in rows] == [("missing_in_ibx", "-1|2104", "")]
 
 
+@needs_official
 def test_an_industry_the_reference_kept_from_an_earlier_request_is_explained():
     theirs = [["contractDetails", 1, {"longName": "APPLE INC", "industry": "Technology", "category": "Computers"}]]
     ours = [["contractDetails", 1, {"longName": "APPLE INC"}]]
@@ -172,6 +188,7 @@ def test_an_industry_the_reference_kept_from_an_earlier_request_is_explained():
     assert [r["known"] for r in d.compare(theirs, ours) if r["field"].endswith("industry")] == [""]
 
 
+@needs_official
 def test_a_scenario_on_the_login_of_its_batch_has_no_connect_notices(tmp_path):
     reference, ours = tmp_path / "reference", tmp_path / "ibx"
     reference.mkdir(), ours.mkdir()
@@ -191,6 +208,7 @@ def test_a_scenario_on_the_login_of_its_batch_has_no_connect_notices(tmp_path):
     assert known[("later", "-1|2172")] == d.ONE_LOGIN
 
 
+@needs_official
 def test_the_class_named_by_an_error_321_is_left_out():
     theirs = [["error", 9, None, 321, "Error validating request.-'D' : cause - End date not supported", ""]]
     ours = [["error", 9, None, 321, "Error validating request.-'ReqHistoricalData(20)' : cause - End date not supported", ""]]
@@ -199,6 +217,7 @@ def test_the_class_named_by_an_error_321_is_left_out():
     assert [r["field"] for r in d.compare(theirs, ours)] == ["errorString"]
 
 
+@needs_official
 def test_sets_enum_internals_and_request_windows():
     theirs = [["securityDefinitionOptionParameter", 1, "SMART", 265598, "AAPL", "100", "{'b', 'a'}", "{2.0, 1.0}"],
               ["historicalDataEnd", 2, "20260926 15:46:37 US/Eastern", "20260926 16:16:37 US/Eastern"],
@@ -243,6 +262,7 @@ def test_a_recorded_scenario_against_itself(tmp_path):
     assert lines[0] == "lmt_cancel: 0 differences, 0 without an issue (reference closed, ibx rth)"
 
 
+@needs_official
 def test_the_report_file_and_the_exit_code(tmp_path, monkeypatch):
     # A row an open issue explains carries the issue and does not fail the run.
     monkeypatch.setattr(d, "KNOWN", [("ibx#1", lambda r: r["field"] == "order.ocaType")])
