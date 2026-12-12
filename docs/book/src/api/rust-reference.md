@@ -1,4 +1,4 @@
-# Rust API Reference (v0.9.5)
+# Rust API Reference (v0.9.6)
 
 *Auto-generated from source — do not edit.*
 
